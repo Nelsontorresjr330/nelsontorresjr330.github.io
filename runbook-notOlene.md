@@ -8,7 +8,7 @@ Steps Claude already ran are listed under **Done** with what was checked, so not
 | # | Area | What | When | Time |
 |---|---|---|---|---|
 | 8 | Research | Lessons: weeks 1–2 (PyTorch), then weeks 3–4 (SimCLR on HAR) | Now (In Progress) | 4–6 hours each |
-| 3 | Research | MTSU HPC (Babbage) access: requested, waiting on MTSU | Requested | Follow-up only |
+| 3 | Research | First SSH login to Babbage and Hamilton (creates your home folders), then send Claude the check output | Now | 10 min |
 | 7 | Research | Download ABIDE II raw scans and preprocess with DPARSF | Weeks 13–16 | 1–2 days on the laptop (runs unattended) |
 
 Steps 1, 2, 4, 5 and 6 are done (see **Done**); the numbers are kept so references to them stay valid.
@@ -17,7 +17,7 @@ Steps 1, 2, 4, 5 and 6 are done (see **Done**); the numbers are kept so referenc
 up, and ABIDE I (871 subjects, both pipelines) is downloaded. The first baseline is done: 0.673
 balanced accuracy on unseen sites, matching the literature, which is the number to beat. The weeks
 3–4 SimCLR lesson is built and waiting. You are in weeks 1–2, learning PyTorch. Babbage isn't
-needed before about week 9.
+needed before about week 9; access was granted 2026-12-02.
 The status table at the top of `PROJECT1_PLAN.md` is the one place this is kept current.
 
 The research plan these steps support is `/Users/nelsontorres/Desktop/research/contrastive-fmri/PROJECT1_PLAN.md`.
@@ -61,14 +61,33 @@ Expected, in about 30 seconds: a final table with an untrained encoder at about 
 about 0.93–0.94 and fully supervised at about 0.95. Stop and send me the output if SimCLR is not
 above the untrained encoder.
 
-### 3. MTSU HPC (Babbage) access (Requested)
+### 3. First login to MTSU's clusters (access granted 2026-12-02)
 
-You requested it; MTSU hasn't granted it yet. Nothing to run. If there's no reply by mid-December,
-follow up with MTSU research computing, or ask Dr. Yang whether the lab has an allocation you can
-join. Ask for an account with GPU access. The laptop (M4 Max) covers
-weeks 1–8; the full experiment grid (5 seeds × 17 sites × ablations) needs the cluster from about
-week 9. When it is approved, send me the login host, the GPU partition name and any storage
-quota, and I will add the cluster steps here and to section 9 of the plan.
+Username `nat3e`, your MTSU password. Project folder `/projects/nat3e` on both clusters. SSH works
+on campus (wired) only; off campus or on campus WiFi it needs MTSU's jumphost (ask Ahmad Kheder to
+request it from ITD). Open OnDemand works from anywhere, but only after one SSH login per cluster.
+
+```bash
+ssh nat3e@babbage.mtsu.edu
+```
+
+Expected: a password prompt (typing shows nothing), then a prompt like `[nat3e@babbage ~]$`.
+Stop if it hangs or says `Operation timed out`: you are off campus, so you need the jumphost.
+
+Once in, run the checks below and send me the whole output:
+
+```bash
+hostname; whoami
+ls -ld /projects/nat3e
+sinfo -s
+module avail 2>&1 | grep -iE "python|conda|torch|cuda"
+exit
+```
+
+Expected: `babbage` and `nat3e`; a folder line owned by `nat3e`; partitions including
+`research-gpu`; and module names for Python, conda, PyTorch or CUDA. Then do the same once on
+Hamilton (`ssh nat3e@hamilton.mtsu.edu`, same checks) so its home folder exists too. From that
+output I write the environment setup and SLURM job scripts.
 
 ### 7. ABIDE II preprocessing (weeks 13–16)
 
@@ -87,6 +106,7 @@ or hours on MTSU's cluster if it has MATLAB.
 | Runbook 2 | Dr. Yang's five questions answered and recorded in section 9 of `PROJECT1_PLAN.md`: C-PAC main, DPARSF check and ABIDE II external test; LOSO primary; UCI HAR benchmark; no deadline; MTSU HPC | Nelson; plan updated |
 | Runbook 4 | Python 3.12 venv in `contrastive-fmri/.venv`: torch 2.15, nilearn 0.14.1, scikit-learn 1.9.1 | `mps: True` (M4 Max GPU) |
 | Runbook 5 | NITRC account (Nelson; ABIDE's only requirement). ABIDE I CC200 downloaded by Claude for C-PAC and DPARSF into `data.nosync` (950 MB, not synced or committed). The NITRC zip in `~/Downloads/scripts` is the unrelated 2010 1000 Functional Connectomes preprocessing scripts and can be deleted | Both pipelines: 871 subjects (403 ASD, 468 TD), 20 site IDs (17 institutions), 77–316 time points × 200 ROIs |
+| Runbook 3 (request) | MTSU HPC access granted by Ahmad Kheder: Babbage and Hamilton, user `nat3e`, `/projects/nat3e` | Email 2026-12-02; first login pending (step 3) |
 | Research 2026-11-25 | First ABIDE I baseline (FC + logistic regression / SVM / random forest) and the weeks 3–4 SimCLR lesson, built by Claude | 41 tests in CI; 0.673 balanced accuracy under LOSO; HAR SimCLR 0.936 vs 0.915 untrained. Plan section 10 |
 | Runbook 6 | Private repo `Nelsontorresjr330/contrastive-fmri` (`main` and `dev`), CI on every push and PR | CI green, 11 tests; week 1 lesson trains to 0.98 balanced accuracy |
 | Domain | `nelsontorres.dev` registered in Route 53 until 2027-11-18, auto-renew and privacy protection on, same personal contact as nelsonandgrace.com. Hosted zone `Z029417718HFE5O4F6CLQ` | Registration `SUCCESSFUL`; status `ACTIVE`; contact verification `DONE` (no email to answer) |

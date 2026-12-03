@@ -27,14 +27,28 @@ def fit_ols(X, Y):
     return np.linalg.lstsq(X, Y, rcond=None)[0]                       # B (p, N)
 
 def fit_regularized(X, Y, evals, evecs, lam, B_ols):
-    XtX      = X.T @ X                                                # (p, p)
-    R        = (X.T @ Y) @ evecs                                     # (p, K)  data in the K modes
-    sigma, U = np.linalg.eigh(XtX)                                   # diagonalize the design side
-    sigma    = np.maximum(sigma, 1e-12)
-    UtR      = U.T @ R
-    C_ols    = U @ (UtR / sigma[:, None])                            # OLS in the eigenbasis
-    C_reg    = U @ (UtR / (sigma[:, None] + lam * evals[None, :]))   # shrink each mode: sigma/(sigma+lam*e)
-    return B_ols + (C_reg - C_ols) @ evecs.T                         # correct K modes; rest stay at OLS
+    # Closed-form solution to:  min_B  ||Y - XB||²_F  +  λ tr(B L Bᵀ)
+    # where L = evecs @ diag(evals) @ evecs^T is the Laplacian.
+    # Strategy: work in the joint spectral basis of X^TX (design) and L (geometry).
+
+    XtX      = X.T @ X                                                # (p,p)  design information matrix
+    R        = (X.T @ Y) @ evecs                                      # (p,K)  sufficient stat projected into K Laplacian modes
+    sigma, U = np.linalg.eigh(XtX)                                    # X^TX = U diag(σ) U^T; σ encodes how well each design direction is identified
+    sigma    = np.maximum(sigma, 1e-12)                               # numerical guard on near-zero eigenvalues
+    UtR      = U.T @ R                                                 # (p,K)  rotate data into U's frame; sets up scalar solves below
+
+    # In the joint (U, evecs) basis the normal equations decouple element-wise:
+    #   C_ols[i,j]  = UtR[i,j] / σ_i            — standard OLS, no penalty
+    #   C_reg[i,j]  = UtR[i,j] / (σ_i + λ·Λ_j) — λ·Λ_j added to denominator shrinks coefficient
+    # Λ_j (evals[j]) is the spatial roughness of Laplacian mode j;
+    # high-frequency (rough) modes have large Λ_j and are shrunk the most.
+    C_ols    = U @ (UtR / sigma[:, None])                             # (p,K)  = B_ols projected into eigenvector basis
+    C_reg    = U @ (UtR / (sigma[:, None] + lam * evals[None, :]))    # (p,K)  regularized version of C_ols
+
+    # B_λ = C_reg @ evecs^T  projects the regularized coefficients back to vertex space.
+    # Written as a correction onto B_ols so that the null space of evecs (modes beyond
+    # rank K) is left exactly at the OLS estimate rather than zeroed out.
+    return B_ols + (C_reg - C_ols) @ evecs.T                          # (p,N)  = B_λ
 
 def fit_mse(X, Y, B):
     return float(np.mean((Y - X @ B) ** 2))

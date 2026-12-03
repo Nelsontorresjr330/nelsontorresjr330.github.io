@@ -33,8 +33,8 @@ docker buildx build \
     --provenance=false \
     --push \
     -t "${IMAGE_URI}" \
-    -f aws/lambda/Dockerfile \
-    aws/
+    -f research/lambda/Dockerfile \
+    research/
 
 echo "==> Updating Lambda function code..."
 if aws lambda get-function --function-name laplacian-glm --region "${REGION}" >/dev/null 2>&1; then
@@ -88,4 +88,4 @@ echo "  Image: ${IMAGE_URI}"
 echo "============================================================"
 echo ""
 echo "Next step — upload precomputed data to S3 (if not already done):"
-echo "  python aws/scripts/prep_data.py --bucket laplacian-glm-data --region ${REGION}"
+echo "  python research/scripts/prep_data.py --bucket laplacian-glm-data --region ${REGION}"
